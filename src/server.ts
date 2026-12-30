@@ -1,9 +1,12 @@
 import express from "express";
 import { askModel } from "./llm.js";
 import { db } from "./db.js";
+import { authRouter } from "./auth.js";
 
 const app = express();
 app.use(express.json());
+
+app.use("/auth", authRouter); // below app.use(express.json())
 
 app.post("/chat", async (req, res) => {
   const { message, conversationId } = req.body ?? {};
