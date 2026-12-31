@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
+import { db } from "./db.js";
 
 export function requireAuth(req: Request, res: Response, next: NextFunction) {
   const [scheme, token] = req.headers.authorization?.split(" ") ?? [];
@@ -16,8 +17,11 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
 }
 
 export function requireRole(role: "user" | "admin") {
-  return (_req: Request, res: Response, next: NextFunction) => {
-    if (res.locals.user?.role !== role) {
+  return async (_req: Request, res: Response, next: NextFunction) => {
+    const { rows } = await db.query("SELECT role FROM users WHERE id = $1", [
+      res.locals.user.userId,
+    ]);
+    if (rows[0]?.role !== role) {
       return res.status(403).json({ error: "not allowed" });
     }
     next();

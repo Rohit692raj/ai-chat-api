@@ -56,3 +56,10 @@ Send the same `conversationId` with your next message to continue the conversati
 - Streaming responses
 - Rate limiting and token usage tracking
 - Deployment
+
+## Authentication
+
+- `POST /auth/register` and `POST /auth/login` (returns a JWT, valid for 1 hour)
+- `POST /chat` requires `Authorization: Bearer <token>`
+- Users can access only their own conversations
+- `GET /admin/users` is for admins only
