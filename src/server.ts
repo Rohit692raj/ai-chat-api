@@ -6,6 +6,7 @@ import { authRouter } from "./auth.js";
 import { requireAuth, requireRole } from "./middleware.js";
 
 const app = express();
+app.set("trust proxy", 1);
 app.use(express.json());
 app.use("/auth", authLimiter, authRouter);
 app.use("/chat", chatRouter);
@@ -47,4 +48,5 @@ app.use(
   },
 );
 
-app.listen(3000, () => console.log("Running on http://localhost:3000"));
+const port = Number(process.env.PORT) || 3000;
+app.listen(port, () => console.log(`Running on port ${port}`));
