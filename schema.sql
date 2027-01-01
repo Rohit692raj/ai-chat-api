@@ -20,3 +20,14 @@ CREATE TABLE IF NOT EXISTS users (
 
 ALTER TABLE conversations
   ADD COLUMN IF NOT EXISTS user_id INT REFERENCES users(id) ON DELETE CASCADE;
+
+
+CREATE TABLE IF NOT EXISTS usage_logs (
+  id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  input_tokens INT NOT NULL,
+  output_tokens INT NOT NULL,
+  thought_tokens INT NOT NULL,
+  total_tokens INT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

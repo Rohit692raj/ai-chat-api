@@ -46,6 +46,8 @@ Send the same `conversationId` with your next message to continue the conversati
 
 `POST /chat/stream` streams the reply using Server-Sent Events (requires a token)
 
+Rate limits: 5 chat requests per minute per user, 10 auth attempts per 15 minutes per IP.
+
 ## Design decisions
 
 - Only the last 20 messages are sent to the model, to limit cost and input size.

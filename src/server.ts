@@ -27,6 +27,14 @@ app.get("/health/db", async (_req, res) => {
   res.json(result.rows[0]);
 });
 
+app.get("/admin/usage", requireAuth, requireRole("admin"), async (_req, res) => {
+  const { rows } = await db.query(
+    `SELECT u.email, COUNT(*)::int AS requests, SUM(l.total_tokens)::int AS tokens
+     FROM usage_logs l JOIN users u ON u.id = l.user_id
+     GROUP BY u.email ORDER BY tokens DESC`,
+  );
+  res.json(rows);
+});
 app.use(
   (
     err: unknown,

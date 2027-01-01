@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from "express";
-import { askModel, streamModel, type Message } from "./llm.js";
+import { askModel, streamModel, type Message, type Usage } from "./llm.js";
 import { db } from "./db.js";
 import { requireAuth } from "./middleware.js";
 import { chatLimiter } from "./rateLimit.js";
@@ -49,7 +49,10 @@ async function prepareChat(req: Request, res: Response) {
     [id],
   );
 
-  const messages: Message[] = [...past.rows, { role: "user", content: message }];
+  const messages: Message[] = [
+    ...past.rows,
+    { role: "user", content: message },
+  ];
   return { id, message, messages };
 }
 
@@ -61,12 +64,27 @@ async function saveMessages(id: number, message: string, reply: string) {
   );
 }
 
+async function saveUsage(userId: number, usage?: Usage) {
+  await db.query(
+    `INSERT INTO usage_logs (user_id, input_tokens, output_tokens, thought_tokens, total_tokens)
+     VALUES ($1, $2, $3, $4, $5)`,
+    [
+      userId,
+      usage?.total_input_tokens ?? 0,
+      usage?.total_output_tokens ?? 0,
+      usage?.total_thought_tokens ?? 0,
+      usage?.total_tokens ?? 0,
+    ],
+  );
+}
+
 chatRouter.post("/", async (req, res) => {
   const chat = await prepareChat(req, res);
   if (!chat) return;
 
-  const reply = await askModel(chat.messages);
+  const { reply, usage } = await askModel(chat.messages);
   await saveMessages(chat.id, chat.message, reply);
+  await saveUsage(res.locals.user.userId, usage);
   res.json({ conversationId: chat.id, reply });
 });
 
@@ -75,17 +93,22 @@ chatRouter.post("/stream", async (req, res) => {
   if (!chat) return;
 
   const send = (data: object) => res.write(`data: ${JSON.stringify(data)}\n\n`);
-  res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
+  res.writeHead(200, {
+    "Content-Type": "text/event-stream",
+    "Cache-Control": "no-cache",
+  });
   send({ conversationId: chat.id });
 
   try {
     let reply = "";
-    for await (const text of streamModel(chat.messages)) {
+    let usage: Usage | undefined;
+    for await (const text of streamModel(chat.messages, (u) => (usage = u))) {
       if (res.destroyed) return;
       reply += text;
       send({ text });
     }
     await saveMessages(chat.id, chat.message, reply);
+    await saveUsage(res.locals.user.userId, usage);
     send({ done: true });
   } catch (err) {
     console.error(err);
