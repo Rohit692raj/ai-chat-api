@@ -1,32 +1,42 @@
 import express from "express";
 import { chatRouter } from "./chat.js";
-
+import { authLimiter } from "./rateLimit.js";
 import { db } from "./db.js";
 import { authRouter } from "./auth.js";
 import { requireAuth, requireRole } from "./middleware.js";
 
 const app = express();
 app.use(express.json());
-app.use("/auth", authRouter);
+app.use("/auth", authLimiter, authRouter);
 app.use("/chat", chatRouter);
 
-
-
-
-
-app.get("/admin/users", requireAuth, requireRole("admin"), async (_req, res) => {
-  const { rows } = await db.query("SELECT id, email, role FROM users ORDER BY id");
-  res.json(rows);
-});
+app.get(
+  "/admin/users",
+  requireAuth,
+  requireRole("admin"),
+  async (_req, res) => {
+    const { rows } = await db.query(
+      "SELECT id, email, role FROM users ORDER BY id",
+    );
+    res.json(rows);
+  },
+);
 
 app.get("/health/db", async (_req, res) => {
   const result = await db.query("SELECT now()");
   res.json(result.rows[0]);
 });
 
-app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  console.error(err);
-  res.status(500).json({ error: "something went wrong" });
-});
+app.use(
+  (
+    err: unknown,
+    _req: express.Request,
+    res: express.Response,
+    _next: express.NextFunction,
+  ) => {
+    console.error(err);
+    res.status(500).json({ error: "something went wrong" });
+  },
+);
 
 app.listen(3000, () => console.log("Running on http://localhost:3000"));

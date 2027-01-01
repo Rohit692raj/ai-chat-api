@@ -44,6 +44,8 @@ Send the same `conversationId` with your next message to continue the conversati
 
 `GET /health/db` checks the database connection.
 
+`POST /chat/stream` streams the reply using Server-Sent Events (requires a token)
+
 ## Design decisions
 
 - Only the last 20 messages are sent to the model, to limit cost and input size.

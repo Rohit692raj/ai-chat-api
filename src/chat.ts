@@ -2,9 +2,11 @@ import { Router, type Request, type Response } from "express";
 import { askModel, streamModel, type Message } from "./llm.js";
 import { db } from "./db.js";
 import { requireAuth } from "./middleware.js";
+import { chatLimiter } from "./rateLimit.js";
 
 export const chatRouter = Router();
 chatRouter.use(requireAuth);
+chatRouter.use(chatLimiter);
 
 // validate, check ownership and load history.
 // Returns null if it has already sent an error response.
